@@ -1,0 +1,46 @@
+# RUNNERS_CONFIG 示例：本机模型 → Runner 端点
+# 一个模型一个 Runner；url 已有进程就不写 command，写了就先探活、探不到再按 command 拉起。
+# command 里的 {port} 由 worker 换成实际端口（只在没写 url 时自动分配）。
+
+# 预留给同卡其他进程的显存，准入时 free 必须 ≥ need/runtimeHeadroom + reserveMib
+reserveMib: 2048
+# 采样哪张卡
+gpuIndex: 0
+# on_demand 模型空闲多久卸载（秒）；resident 不因空闲卸，ephemeral 跑完立即卸
+idleReleaseSec: 600
+
+runners:
+  - modelKey: minimax-h3-image
+    # 已在跑的本地进程就直接写 url
+    url: http://127.0.0.1:8188
+    # 加载峰值估多少 MiB，加载后超出 needMib + runtimeHeadroomMib 会被卸载
+    needMib: 23500
+    runtimeHeadroomMib: 1500
+    loadSecEst: 45
+    policy: on_demand
+    healthSec: 120
+
+  - modelKey: sdxl-turbo
+    # 容器 Runner：先算一个端口，再起 docker
+    command:
+      - docker
+      - run
+      - --rm
+      - --gpus
+      - all
+      - -p
+      - 127.0.0.1:{port}:8188
+      - comfyui:latest
+    needMib: 9000
+    runtimeHeadroomMib: 1200
+    loadSecEst: 30
+    policy: ephemeral
+    healthSec: 180
+
+  - modelKey: wan-t2v
+    url: http://127.0.0.1:8190
+    needMib: 20000
+    runtimeHeadroomMib: 2000
+    loadSecEst: 90
+    # resident：空闲不卸，外部压力下才让路
+    policy: resident

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>算力调度</title>
+  <meta name="description" content="机器是否空闲、排了多少任务、空间还剩多少。">
+  <meta id="theme-color" name="theme-color" content="#f5f6f8">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <script>
+    (() => {
+      const meta = document.getElementById('theme-color');
+      let choice = null;
+      try { choice = localStorage.getItem('vram-dispatch-theme'); } catch {}
+      const dark = choice === 'dark' ||
+        (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      if (meta) meta.content = dark ? '#15171a' : '#f5f6f8';
+    })();
+  </script>
+  <script type="module" src="/app.js?v=18"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+
+  <header class="top">
+    <div class="brand">
+      <h1>算力调度</h1>
+      <p class="live" id="live" data-state="connecting" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="live-text">连接中</span>
+        <span class="live-sep" aria-hidden="true">·</span>
+        <span id="updated">刚刚</span>
+      </p>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="refresh" type="button" aria-label="刷新">
+        <span class="icon" data-icon="refresh" aria-hidden="true"></span>
+      </button>
+      <div class="theme-wrap">
+        <button class="icon-btn" id="theme" type="button" aria-label="配色模式" aria-haspopup="true" aria-expanded="false">
+          <span class="icon" id="theme-icon" data-icon="monitor" aria-hidden="true"></span>
+        </button>
+        <div class="theme-menu" id="theme-menu" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-theme="auto"><span class="icon" data-icon="monitor"></span>自动</button>
+          <button type="button" role="menuitemradio" data-theme="light"><span class="icon" data-icon="sun"></span>亮</button>
+          <button type="button" role="menuitemradio" data-theme="dark"><span class="icon" data-icon="moon"></span>暗</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" role="status" hidden>
+    <span class="dot" aria-hidden="true"></span>
+    连接中断，正在重连…
+  </p>
+
+  <main id="main" aria-busy="true">
+    <section class="summary" aria-label="总览">
+      <div class="stat">
+        <span class="stat-icon" data-icon="list" aria-hidden="true"></span>
+        <span class="stat-label">排队中</span>
+        <span class="stat-value" id="stat-queue">—</span><span class="stat-unit">单</span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon" data-icon="server" aria-hidden="true"></span>
+        <span class="stat-label">在线机器</span>
+        <span class="stat-value" id="stat-online">—</span><span class="stat-unit">台</span>
+      </div>
+      <div class="stat">
+        <span class="stat-icon" data-icon="gauge" aria-hidden="true"></span>
+        <span class="stat-label">可用空间</span>
+        <span class="stat-value" id="stat-free">—</span><span class="stat-unit">GB</span>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="machines-title">
+      <div class="section-head">
+        <h2 id="machines-title">机器</h2>
+        <span class="count" id="machines-count"></span>
+      </div>
+      <div class="machines" id="machines"></div>
+      <p class="empty" id="machines-empty" hidden>还没有机器上线。在机器上启动调度程序后，这里会自动出现。</p>
+    </section>
+
+    <div class="bottom">
+      <section class="card panel" aria-labelledby="queue-title">
+        <div class="section-head">
+          <h2 id="queue-title">排队</h2>
+          <span class="count" id="queue-count"></span>
+        </div>
+        <ul class="queue" id="queue"></ul>
+        <p class="empty" id="queue-empty" hidden>现在没有排队。</p>
+      </section>
+
+      <section class="card panel" aria-labelledby="failures-title">
+        <div class="section-head">
+          <h2 id="failures-title">最近失败</h2>
+          <span class="count" id="failures-count"></span>
+          <button class="text-btn" id="dismiss-all" type="button" hidden>全部标为已读</button>
+        </div>
+        <ul class="failures" id="failures"></ul>
+        <p class="empty" id="failures-empty" hidden>最近没有失败。</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <aside class="drawer" id="detail" aria-labelledby="detail-title" hidden>
+    <header class="drawer-head">
+      <div>
+        <h2 id="detail-title">机器详情</h2>
+      </div>
+      <span class="chip" id="detail-chip"></span>
+      <button class="icon-btn" id="detail-close" type="button" aria-label="关闭详情">
+        <span class="icon" data-icon="close"></span>
+      </button>
+    </header>
+    <dl class="detail-list" id="detail-list"></dl>
+  </aside>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+</body>
+</html>

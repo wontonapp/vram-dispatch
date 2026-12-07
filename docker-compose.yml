@@ -1,0 +1,87 @@
+name: vram-dispatch
+
+services:
+  control:
+    build:
+      context: .
+      dockerfile: Dockerfile.control
+    env_file: .env
+    environment:
+      DB_PATH: /data/dispatch.db
+      ARTIFACTS_DIR: /data/artifacts
+    ports:
+      - "${CONTROL_PORT:-3700}:3700"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+  # 两个假 GPU 机器：没有显卡也能把整个流程跑通。
+  fake-1:
+    profiles: ["fake"]
+    build:
+      context: .
+      dockerfile: Dockerfile.fake
+    env_file: .env
+    environment:
+      CONTROL_PLANE_URL: http://control:3700
+      FAKE_NAME: fake-1
+      FAKE_ADMIN_PORT: "3719"
+      FAKE_ADMIN_HOST: 0.0.0.0
+      FAKE_MODELS: '[{"modelKey":"fake-image","needMib":23500},{"modelKey":"fake-video","needMib":27000}]'
+    ports:
+      - "127.0.0.1:${FAKE_ADMIN_PORT_1:-3711}:3719"
+    depends_on:
+      control:
+        condition: service_healthy
+
+  fake-2:
+    profiles: ["fake"]
+    build:
+      context: .
+      dockerfile: Dockerfile.fake
+    env_file: .env
+    environment:
+      CONTROL_PLANE_URL: http://control:3700
+      FAKE_NAME: fake-2
+      FAKE_ADMIN_PORT: "3719"
+      FAKE_ADMIN_HOST: 0.0.0.0
+      FAKE_MODELS: '[{"modelKey":"fake-image","needMib":23500},{"modelKey":"fake-video","needMib":27000}]'
+    ports:
+      - "127.0.0.1:${FAKE_ADMIN_PORT_2:-3712}:3719"
+    depends_on:
+      control:
+        condition: service_healthy
+
+  # 真 GPU 机器：需要 nvidia-container-toolkit。
+  worker:
+    profiles: ["gpu"]
+    # 镜像里是普通用户 worker；docker.sock 靠附加组访问（宿主 docker 组 gid 不同就设 DOCKER_GID）。
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    environment:
+      CONTROL_PLANE_URL: http://control:3700
+      RUNNERS_CONFIG: /config/runners.yaml
+      ARTIFACT_ROOTS: /tmp:/var/tmp
+    group_add:
+      - "${DOCKER_GID:-971}"
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      - ./worker/config.example.yaml:/config/runners.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - worker-state:/var/lib/vram-dispatch
+    depends_on:
+      control:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  data:
+  worker-state:

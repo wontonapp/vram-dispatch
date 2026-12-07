@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "固定测试/联调令牌与示例，不是真实凭据"
+paths = [
+  '''control-plane/test/.*''',
+  '''worker/tests/.*''',
+  '''fake-worker/tests/.*''',
+  '''scripts/e2e\.mjs''',
+]
