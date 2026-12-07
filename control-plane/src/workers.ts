@@ -115,7 +115,9 @@ export class WorkerService {
         `INSERT INTO workers (id, name, gpu_name, vram_total_mib, version, session_hash, state, created_at, registered_at, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET name = excluded.name, gpu_name = excluded.gpu_name, vram_total_mib = excluded.vram_total_mib,
-           version = excluded.version, session_hash = excluded.session_hash, state = 'ready', registered_at = excluded.registered_at, last_seen_at = excluded.last_seen_at`,
+           version = excluded.version, session_hash = excluded.session_hash, state = 'ready', registered_at = excluded.registered_at, last_seen_at = excluded.last_seen_at,
+           free_mib = NULL, used_mib = NULL, external_used_mib = NULL, managed_used_mib = NULL,
+           loaded_models = '[]', running_jobs = '[]', current_model = NULL, burst_count = 0`,
       )
       .run(input.workerId, input.name, input.gpuName, input.vramTotalMib, input.version, sessionHash, now, now, now)
     this.db.prepare('DELETE FROM worker_models WHERE worker_id = ?').run(input.workerId)

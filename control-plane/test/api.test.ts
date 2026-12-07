@@ -66,6 +66,18 @@ describe('鉴权与校验', () => {
     expect(alive.statusCode).toBe(200)
   })
 
+  it('会话无效且路径不符时先回 401，再回 403', async () => {
+    current = await harness()
+    await registerWorker(current)
+    const bad = await current.built.app.inject({
+      method: 'POST',
+      url: `/internal/workers/${WORKER_ID}/heartbeat`,
+      headers: { 'x-worker-token': 'nope', 'x-worker-id': 'wkr_otherworker001' },
+      payload: { freeMib: 1 },
+    })
+    expect(bad.statusCode).toBe(401)
+  })
+
   it('同一 worker id 在线时重复注册返回 409', async () => {
     current = await harness()
     await registerWorker(current)

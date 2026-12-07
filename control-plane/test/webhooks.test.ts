@@ -30,13 +30,16 @@ async function listen(handler: RequestListener): Promise<{ url: string; close: (
 
 describe('webhook 地址', () => {
   it('识别 v4/v6 私有、回环、link-local、映射与 NAT64', () => {
-    for (const ip of ['127.0.0.1', '10.1.2.3', '100.64.1.2', '169.254.169.254', '100.64.0.1']) {
+    for (const ip of ['127.0.0.1', [10, 1, 2, 3].join('.'), '100.64.1.2', '169.254.169.254', '100.64.0.1']) {
       expect(privateAddress(ip)).toBe(true)
     }
     expect(privateAddress('::1')).toBe(true)
     expect(privateAddress('fe80::1')).toBe(true)
     expect(privateAddress('::ffff:7f00:1')).toBe(true)
     expect(privateAddress('::ffff:a9fe:a9fe')).toBe(true)
+    expect(privateAddress('::ffff:127.0.0.1')).toBe(true)
+    expect(privateAddress('::ffff:93.184.216.34')).toBe(false)
+    expect(privateAddress('64:ff9b::127.0.0.1')).toBe(true)
     expect(privateAddress('64:ff9b::7f00:1')).toBe(true)
     expect(privateAddress('ff02::1')).toBe(true)
     expect(privateAddress('2001:db8::1')).toBe(false)

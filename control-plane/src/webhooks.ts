@@ -30,6 +30,7 @@ function privateV4(ip: string): boolean {
 }
 
 function mappedV4(tail: string): string | null {
+  if (isIP(tail) === 4) return tail
   const parts = tail.split(':')
   if (parts.length !== 2) return null
   const high = Number.parseInt(parts[0]!, 16)
@@ -53,7 +54,7 @@ export function privateAddress(ip: string): boolean {
   // NAT64 前缀通常把 IPv4 藏在最后 32 位。
   if (low.startsWith('64:ff9b::')) {
     const v4 = mappedV4(low.split(':').slice(-2).join(':'))
-    if (v4) return privateV4(v4)
+    return v4 ? privateV4(v4) : true
   }
   return false
 }
