@@ -181,12 +181,17 @@ def test_command_matching_expands_port_and_ignores_cidfile():
         ["docker", "run", "--cidfile", "/state/a.cid", "other"],
         ["docker", "run", "img"],
     )
-    # 用户自己配的 cidfile 两边都剥掉后仍要能匹配。
+    # 用户自配 cidfile：同路径要匹配，不同路径不能当同一个。
     assert RunnerManager._matches(
+        ["docker", "run", "--cidfile", "/x", "img"],
+        ["docker", "run", "--cidfile", "/x", "img"],
+    )
+    assert not RunnerManager._matches(
         ["docker", "run", "--cidfile", "/x", "img"],
         ["docker", "run", "--cidfile", "/y", "img"],
     )
-    # 非占位参数比完整值，不只看 basename。
+    # 只有可执行文件比 basename，其余参数比完整值。
+    assert RunnerManager._matches(["/usr/bin/python3", "r.py"], ["python3", "r.py"])
     assert not RunnerManager._matches(
         ["python3", "/opt/runner.py"], ["python3", "/srv/runner.py"]
     )

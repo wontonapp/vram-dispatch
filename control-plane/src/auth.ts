@@ -50,13 +50,13 @@ export function requireWorkerSession(db: Db) {
     const header = request.headers['x-worker-token']
     const token = Array.isArray(header) ? header[0] : header
     if (!id || !token) throw new HttpError(401, 'unauthorized', 'Worker 会话令牌或 id 缺失')
-    const { id: pathId } = (request.params ?? {}) as { id?: string }
-    if (pathId && pathId !== id) throw new HttpError(403, 'forbidden', '会话令牌和路径里的 worker id 不是同一台')
     const row = db.prepare('SELECT session_hash FROM workers WHERE id = ?').get(id) as unknown as
       | { session_hash: string | null }
       | undefined
     if (!row?.session_hash || !sameHash(token, row.session_hash)) {
       throw new HttpError(401, 'unauthorized', 'Worker 会话令牌不对')
     }
+    const { id: pathId } = (request.params ?? {}) as { id?: string }
+    if (pathId && pathId !== id) throw new HttpError(403, 'forbidden', '会话令牌和路径里的 worker id 不是同一台')
   }
 }

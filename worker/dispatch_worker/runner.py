@@ -464,15 +464,17 @@ class RunnerManager:
 
     @classmethod
     def _matches(cls, actual: list[str], expected: list[str]) -> bool:
-        if expected[:2] == ["docker", "run"]:
+        if expected[:2] == ["docker", "run"] and "--cidfile" not in expected:
             actual = cls._strip_cidfile(actual)
-            expected = cls._strip_cidfile(expected)
         if len(actual) != len(expected):
             return False
-        for pattern, arg in zip(expected, actual, strict=True):
+        for index, (pattern, arg) in enumerate(zip(expected, actual, strict=True)):
             if "{port}" in pattern:
                 regex = "^" + re.escape(pattern).replace(r"\{port\}", r"\d+") + "$"
                 if re.fullmatch(regex, arg) is None:
+                    return False
+            elif index == 0:
+                if Path(pattern).name != Path(arg).name:
                     return False
             elif pattern != arg:
                 return False

@@ -172,10 +172,34 @@ describe('调度', () => {
     })
     expect(again.statusCode).toBe(200)
     h.workerToken = (again.json() as { sessionToken: string }).sessionToken
+    await heartbeat(h, 30_000)
     expect((await job(h, id)).status).toBe('queued')
     h.clock.advance(6)
     await h.built.scheduler.tick()
     expect(((await poll(h))?.job as { jobId: string }).jobId).toBe(id)
+  })
+
+  it('重注册清空旧显存和已加载快照', async () => {
+    const h = await start()
+    await registerWorker(h)
+    await heartbeat(h, 12_345, { loadedModels: ['fake-image'] })
+    h.clock.advance(20)
+    await h.built.app.inject({
+      method: 'POST',
+      url: '/internal/workers/register',
+      headers: { 'x-worker-token': h.config.workerToken },
+      payload: { workerId: WORKER_ID, name: 'again', gpuName: 'x', vramTotalMib: 30_000, models: [] },
+    })
+    const row = h.built.db.prepare('SELECT free_mib, loaded_models, current_model, burst_count FROM workers WHERE id = ?').get(WORKER_ID) as unknown as {
+      free_mib: number | null
+      loaded_models: string
+      current_model: string | null
+      burst_count: number
+    }
+    expect(row.free_mib).toBeNull()
+    expect(row.loaded_models).toBe('[]')
+    expect(row.current_model).toBeNull()
+    expect(row.burst_count).toBe(0)
   })
 
   it('worker 失联 30 秒后任务重排，重试次数用尽后失败', async () => {
